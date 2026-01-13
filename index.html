@@ -3,73 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Secure Admin Panel</title>
+    <title>Admin</title>
     <style>
-        body { font-family: sans-serif; padding: 20px; background: #f4f4f9; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
-        
-        /* Container Styles */
-        .container {
-            background: white;
-            padding: 30px;
-            border-radius: 10px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-            text-align: center;
-            width: 300px;
-        }
-
-        /* Input Fields */
-        input {
-            width: 90%;
-            padding: 10px;
-            margin: 10px 0;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-        }
-
-        /* Buttons */
-        .btn {
-            width: 100%;
-            padding: 12px;
-            margin-top: 10px;
-            cursor: pointer;
-            border: none;
-            border-radius: 5px;
-            font-size: 16px;
-            color: white;
-            transition: 0.3s;
-        }
-        .btn-login { background-color: #2196F3; }
-        .btn-warn { background-color: #ff9800; margin-bottom: 10px; }
-        .btn-close { background-color: #f44336; }
-        .btn-logout { background-color: #555; margin-top: 20px; font-size: 14px;}
-
-        /* Hide elements initially */
-        #admin-controls { display: none; }
-        #login-form { display: block; }
-        
-        .error { color: red; font-size: 14px; margin-top: 10px; }
-        .status { margin-top: 15px; font-weight: bold; color: #333; }
+        body { font-family: monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; background: #222; color: #fff; margin: 0; }
+        .box { background: #333; padding: 20px; border-radius: 8px; width: 300px; text-align: center; }
+        input { width: 90%; padding: 10px; margin: 5px 0; background: #444; border: 1px solid #555; color: white; border-radius: 4px; }
+        button { width: 100%; padding: 10px; margin-top: 10px; cursor: pointer; border: none; border-radius: 4px; font-weight: bold; }
+        .btn-green { background: #28a745; color: white; }
+        .btn-red { background: #dc3545; color: white; }
+        .btn-blue { background: #007bff; color: white; }
+        #panel { display: none; }
+        #msg { color: #ffeb3b; margin-top: 10px; font-size: 12px; }
     </style>
 </head>
 <body>
 
-    <div id="login-form" class="container">
-        <h2>Admin Login</h2>
-        <input type="email" id="email" placeholder="Email" value="matthewtyc11@gmail.com">
-        <input type="password" id="password" placeholder="Password">
-        <button class="btn btn-login" onclick="login()">Log In</button>
-        <div id="login-msg" class="error"></div>
+    <div id="login" class="box">
+        <h3>System Login</h3>
+        <input type="email" id="em" placeholder="Email">
+        <input type="password" id="pw" placeholder="Password">
+        <button class="btn-blue" onclick="doLogin()">Login</button>
+        <div id="login-err" style="color:red; margin-top:5px;"></div>
     </div>
 
-    <div id="admin-controls" class="container">
-        <h2>Welcome, Admin</h2>
-        <p>Control User Screen:</p>
-        
-        <button class="btn btn-warn" onclick="sendCommand('warn')">Send Warning</button>
-        <button class="btn btn-close" onclick="sendCommand('close')">Close User Screen</button>
-        
-        <div class="status" id="statusMsg">Status: Ready</div>
-        <button class="btn btn-logout" onclick="logout()">Log Out</button>
+    <div id="panel" class="box">
+        <h3>Control Center</h3>
+        <button class="btn-green" onclick="send('warn')">⚠️ Send Warning</button>
+        <button class="btn-red" onclick="send('close')">🚫 Close Screens</button>
+        <div id="msg">Ready</div>
+        <button onclick="firebase.auth().signOut()" style="margin-top:20px; background:#555; color:#ccc;">Logout</button>
     </div>
 
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
@@ -77,6 +39,7 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
 
     <script>
+        // CONFIG MUST REMAIN HERE FOR APP TO WORK
         const firebaseConfig = {
             apiKey: "AIzaSyACnC5jlmAzfAFikwAxLgIKpf5lWn7r4_k",
             authDomain: "save-4cb6e.firebaseapp.com",
@@ -92,69 +55,44 @@
         const auth = firebase.auth();
         const db = firebase.database();
 
-        // --- AUTHENTICATION LOGIC ---
-
-        function login() {
-            const email = document.getElementById('email').value;
-            const pass = document.getElementById('password').value;
-            const msg = document.getElementById('login-msg');
-
-            auth.signInWithEmailAndPassword(email, pass)
-                .catch((error) => {
-                    msg.innerText = "Error: " + error.message;
-                });
+        // AUTH LOGIC
+        function doLogin() {
+            const e = document.getElementById('em').value;
+            const p = document.getElementById('pw').value;
+            auth.signInWithEmailAndPassword(e, p).catch(err => {
+                document.getElementById('login-err').innerText = "Access Denied";
+            });
         }
 
-        function logout() {
-            auth.signOut();
-        }
-
-        // This listener runs automatically whenever login state changes
-        auth.onAuthStateChanged((user) => {
-            const loginSection = document.getElementById('login-form');
-            const adminSection = document.getElementById('admin-controls');
-            const msg = document.getElementById('login-msg');
-
-            if (user) {
-                // User is logged in, check email
-                if(user.email === "matthewtyc11@gmail.com") {
-                    // CORRECT USER: Show controls
-                    loginSection.style.display = 'none';
-                    adminSection.style.display = 'block';
-                    msg.innerText = "";
-                } else {
-                    // WRONG USER: Kick them out
-                    auth.signOut();
-                    loginSection.style.display = 'block';
-                    adminSection.style.display = 'none';
-                    msg.innerText = "Access Denied: You are not Matthew.";
-                }
+        auth.onAuthStateChanged(user => {
+            const loginBox = document.getElementById('login');
+            const panelBox = document.getElementById('panel');
+            
+            // Check if user is logged in AND is the correct email
+            if (user && user.email === "matthewtyc11@gmail.com") {
+                loginBox.style.display = 'none';
+                panelBox.style.display = 'block';
             } else {
-                // No one logged in
-                loginSection.style.display = 'block';
-                adminSection.style.display = 'none';
+                if(user) auth.signOut(); // Kick out wrong users
+                loginBox.style.display = 'block';
+                panelBox.style.display = 'none';
             }
         });
 
-        // --- COMMAND LOGIC (Same as before) ---
-
-        function sendCommand(cmd) {
-            const statusDiv = document.getElementById('statusMsg');
-            statusDiv.innerText = "Sending " + cmd + "...";
-
-            db.ref('command').set(cmd)
-                .then(() => {
-                    statusDiv.innerText = "Sent: " + cmd;
-                    // Auto-reset after 1 second
-                    setTimeout(() => {
-                        db.ref('command').set(null);
-                        statusDiv.innerText = "Status: Ready";
-                    }, 1000);
-                })
-                .catch((error) => {
-                    console.error(error);
-                    statusDiv.innerText = "Permission Denied!";
-                });
+        // SEND COMMAND
+        function send(cmd) {
+            const m = document.getElementById('msg');
+            m.innerText = "Sending...";
+            
+            db.ref('command').set(cmd).then(() => {
+                m.innerText = "Sent: " + cmd;
+                setTimeout(() => { 
+                    db.ref('command').set(null); 
+                    m.innerText = "Ready"; 
+                }, 1000);
+            }).catch(e => {
+                m.innerText = "Error: Database Locked";
+            });
         }
     </script>
 </body>
